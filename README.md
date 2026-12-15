@@ -2,14 +2,14 @@
 
 Repositório do aplicativo MUGVERSE para Android.
 
-## Baixar o APK
-A cada atualização na branch `main`, o GitHub Actions compila o aplicativo e publica um APK de teste em **Releases**:
+## APK de instalação
+Após a compilação bem-sucedida, o arquivo estará disponível em:
 https://github.com/darkjoker6991-ops/MUGVERSE-Android/releases
 
-Também é possível baixar o artefato temporário na execução do workflow **Build MUGVERSE Android APK**.
+O workflow **Build MUGVERSE Android APK** também salva o APK como artefato temporário na execução do GitHub Actions.
 
 ## Código-fonte
-O pacote-fonte completo está em `MUGVERSE_Android_Sources_v0.9.zip`. O workflow extrai esse pacote e compila o app com Capacitor, Android SDK e Gradle.
+O código do aplicativo está empacotado em `MUGVERSE_Android_Sources_v0.9.tar.xz`. O workflow extrai o pacote e compila o app usando Capacitor, Android SDK e Gradle.
 
-## Observações
-O APK gerado é de depuração, destinado a instalação e testes diretos no Android. Não é uma versão assinada para publicação na Play Store. Recursos que ainda dependem de backend/implementação nativa estão documentados no README interno do pacote-fonte.
+## Sobre esta versão
+O APK do workflow é uma versão debug para instalação e testes no Android, não uma versão assinada para a Play Store. Compartilhamento de tela Android nativo, chamadas de mídia completas e backend de produção ainda exigem desenvolvimento e validação adicionais.
