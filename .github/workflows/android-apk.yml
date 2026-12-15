@@ -1,0 +1,102 @@
+name: Build MUGVERSE Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mugverse-android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ANDROID_API_LEVEL: '36'
+  ANDROID_BUILD_TOOLS: '36.0.0'
+  APK_TAG: 'android-v0.9.0'
+
+jobs:
+  build-apk:
+    name: Compile installable Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-${ANDROID_API_LEVEL}" "build-tools;${ANDROID_BUILD_TOOLS}"
+
+      - name: Extract MUGVERSE Android source
+        run: |
+          mkdir -p source
+          unzip -q MUGVERSE_Android_Sources_v0.9.zip -d source
+          test -f source/MUGVERSE_Android_SourceBundle/package.json
+          test -f source/MUGVERSE_Android_SourceBundle/www/index.html
+
+      - name: Install JavaScript dependencies
+        working-directory: source/MUGVERSE_Android_SourceBundle
+        run: npm install --no-audit --no-fund
+
+      - name: Create and configure Android project
+        working-directory: source/MUGVERSE_Android_SourceBundle
+        run: |
+          if [ ! -f android/settings.gradle ] && [ ! -f android/settings.gradle.kts ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+          node scripts/patch-android-manifest.mjs
+
+      - name: Build debug APK
+        working-directory: source/MUGVERSE_Android_SourceBundle/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace assembleDebug
+
+      - name: Verify APK output
+        run: |
+          APK="source/MUGVERSE_Android_SourceBundle/android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          sha256sum "$APK"
+          echo "APK_SIZE=$(stat -c%s "$APK")" >> "$GITHUB_ENV"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: MUGVERSE-Android-APK-${{ github.run_number }}
+          path: source/MUGVERSE_Android_SourceBundle/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish APK download on GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="source/MUGVERSE_Android_SourceBundle/android/app/build/outputs/apk/debug/app-debug.apk"
+          NOTES="MUGVERSE Android v0.9.0 — APK de depuração para instalação direta em aparelhos Android.\n\nEsta versão é para testes. Algumas funções ainda dependem de um servidor MUGVERSE publicado e de implementação/testes adicionais."
+          if gh release view "$APK_TAG" >/dev/null 2>&1; then
+            gh release upload "$APK_TAG" "$APK" --clobber
+          else
+            printf '%b\n' "$NOTES" > release-notes.txt
+            gh release create "$APK_TAG" "$APK" \
+              --title "MUGVERSE Android v0.9.0" \
+              --notes-file release-notes.txt \
+              --prerelease
+          fi
