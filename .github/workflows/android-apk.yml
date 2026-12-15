@@ -47,7 +47,7 @@ jobs:
       - name: Extract MUGVERSE Android source
         run: |
           mkdir -p source
-          unzip -q MUGVERSE_Android_Sources_v0.9.zip -d source
+          tar -xJf MUGVERSE_Android_Sources_v0.9.tar.xz -C source
           test -f source/MUGVERSE_Android_SourceBundle/package.json
           test -f source/MUGVERSE_Android_SourceBundle/www/index.html
 
